@@ -5,22 +5,31 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.sql.*;
+import java.lang.*;
 import com.google.gson.*;
 
 @WebServlet("/api")
 public class HelloServlet extends HttpServlet{
     Gson gson = new Gson();
+    static Connection dbConn;
 
-    protected void doGet(HttpServletRequest request, HttpServletResponse response){
+    static{
         try{
-            response.getWriter().write("Hello from WebServlet!");
+            Class.forName("org.postgresql.Driver");
+            dbConn = DriverManager.getConnection("jdbc:postgresql://localhost:5433/postgres",
+         "postgres",
+         "postgres");
         }
-        catch(IOException e){
+        catch(SQLException e){
+            e.printStackTrace();
+        }
+        catch(ClassNotFoundException e){
             e.printStackTrace();
         }
     }
 
-    protected void doPost(HttpServletRequest request, HttpServletResponse response){
+    protected void doGet(HttpServletRequest request, HttpServletResponse response){
         try{
             String requestBody = "";
             
@@ -30,12 +39,34 @@ public class HelloServlet extends HttpServlet{
             }
 
             System.out.println(requestBody);
-            // Body requestBodyObject = gson.fromJson(requestBody, Body.class);
+            Todo requestBodyObject = gson.fromJson(requestBody, Todo.class);
+            System.out.println(gson.toJson(requestBodyObject));
 
             response.setContentType("application/json");
-            response.getWriter().write(requestBody.toString());
+            response.getWriter().println(requestBodyObject.title);
+            response.getWriter().println(requestBodyObject.description);
+            response.getWriter().println(requestBodyObject.createdDate);
         }
         catch(IOException e){
+            e.printStackTrace();
+        }
+    }
+
+    protected void doPost(HttpServletRequest request, HttpServletResponse response){
+        try{
+                PreparedStatement st = dbConn.prepareStatement("SELECT * from todo;");
+                ResultSet rs = st.executeQuery();
+
+                while(rs.next()){
+                    System.out.println(rs.getString("title"));
+                    System.out.println(rs.getString("description"));
+                    System.out.println(rs.getString("createdDate"));
+                }
+
+                rs.close();
+                st.close();
+        }
+        catch(SQLException e){
             e.printStackTrace();
         }
     }
